@@ -1,0 +1,38 @@
+# Build & CMake artifacts
+build/
+Builds/
+out/
+cmake-build-*/
+*.vst3/
+*.component/
+*.app/
+*.exe
+*.dll
+*.dylib
+*.so
+*.a
+*.lib
+*.o
+*.obj
+*.pdb
+
+# Local user presets & environment
+CMakeUserPresets.json
+.env
+*.local
+
+# IDEs & OS files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.sln
+*.vcxproj*
+.DS_Store
+Thumbs.db
+
+# Audio scratch files
+*.wav
+*.aif
+*.mp3
