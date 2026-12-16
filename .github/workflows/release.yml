@@ -1,0 +1,61 @@
+name: Release Windows Plugins
+
+on:
+  push:
+    tags:
+      - 'v*' # Triggers on version tags like v0.1.0, v1.0.0
+
+permissions:
+  contents: write # Required for softprops/action-gh-release to create/edit releases
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache FetchContent Dependencies (JUCE)
+        uses: actions/cache@v4
+        with:
+          path: build/_deps
+          key: ${{ runner.os }}-juce-${{ hashFiles('**/CMakeLists.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-juce-
+
+      - name: Configure CMake
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64
+
+      - name: Build Release
+        run: cmake --build build --config Release --parallel
+
+      - name: Package Artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/VST3
+          New-Item -ItemType Directory -Force -Path dist/Standalone
+
+          # Collect all compiled .vst3 bundles across the monorepo
+          Get-ChildItem -Path "build" -Recurse -Filter "*.vst3" |
+            Where-Object { $_.FullName -match "Release" } |
+            Copy-Item -Destination "dist/VST3" -Recurse
+
+          # Collect Standalone .exe binaries (safe no-op if Standalone is disabled)
+          Get-ChildItem -Path "build" -Recurse -Filter "*.exe" |
+            Where-Object { $_.FullName -match "Standalone" -and $_.FullName -match "Release" } |
+            Copy-Item -Destination "dist/Standalone"
+
+          # Fail early if no VST3 plugins were found
+          if ((Get-ChildItem -Path "dist/VST3").Count -eq 0) {
+            Write-Error "No .vst3 bundles found in Release output!"
+            exit 1
+          }
+
+          Compress-Archive -Path dist/* -DestinationPath ${{ github.event.repository.name }}-Windows-${{ github.ref_name }}.zip
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ github.event.repository.name }}-Windows-${{ github.ref_name }}.zip
+          generate_release_notes: true
