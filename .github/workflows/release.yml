@@ -52,7 +52,8 @@ jobs:
             exit 1
           }
 
-          Compress-Archive -Path dist/* -DestinationPath ${{ github.event.repository.name }}-Windows-${{ github.ref_name }}.zip
+          # Zip the contents of dist/VST3 so *.vst3 bundles sit at the root of the archive
+          Compress-Archive -Path dist/VST3/* -DestinationPath pedalboard-dsp-Windows-${{ github.ref_name }}.zip
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
